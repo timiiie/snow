@@ -1,0 +1,52 @@
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       snow
+      POSTGRES_USER:     snow
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-snow_dev_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U snow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Hono API ────────────────────────────────────────────────
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://snow:${DB_PASSWORD:-snow_dev_password}@db:5432/snow
+      JWT_SECRET:   ${JWT_SECRET:-change-me-in-production-at-least-32-chars!!}
+      CORS_ORIGIN:  ${CORS_ORIGIN:-http://localhost}
+      PORT:         3001
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── React frontend (nginx) ───────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${PORT:-80}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

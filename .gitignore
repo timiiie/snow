@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+api/node_modules/
+
+# Build output
+dist/
+api/dist/
+
+# Environment — never commit secrets
+.env
+.env.*
+api/.env
+api/.env.*
+!.env.example
+!api/.env.example
+
+# Drizzle generated migrations (commit if you want version-controlled migrations)
+# api/drizzle/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Docker
+docker-compose.override.yml
